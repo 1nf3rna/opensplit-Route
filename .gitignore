@@ -32,3 +32,8 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+/build/bin/
+/frontend/wailsjs/
+/OpenSplit-Route
+/opensplit-Route

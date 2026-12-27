@@ -1,0 +1,120 @@
+:root {
+  color-scheme: dark;
+  --accent: #64e4c6;
+  --muted: #a3b1c5;
+  --line: #2b3645;
+  --panel: #18202c;
+  background: #10151d;
+  color: #e7edf6;
+  font: 14px system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column }
+header, nav, footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+header strong { margin-right: auto; font-size: 16px; white-space: nowrap }
+header strong span, .brand { color: var(--accent) }
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.brand { width: 28px; height: 28px; stroke-width: 2.6 }
+button, select {
+  font: inherit;
+  font-weight: 550;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #ced9ea;
+  height: 34px;
+  padding: 0 7px;
+  cursor: pointer;
+}
+button:not([hidden]) { display: inline-flex; justify-content: center; align-items: center }
+button:disabled { opacity: .36; cursor: default }
+button:hover:enabled, button[aria-pressed=true] { background: #2a3747; color: var(--accent) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+#open { background: var(--accent); color: #092e28; padding: 0 13px; font-weight: 700 }
+#open:hover { background: #93f5df }
+#open svg { margin-right: 7px }
+#open span { margin-left: .28em }
+nav { background: #141b25; padding-block: 7px }
+select { flex: 1; min-width: 0; background: #202a38; border-color: #344152; text-overflow: ellipsis }
+#prev, #next { font: 26px/1 system-ui; width: 32px }
+#smaller { margin-left: 6px }
+#error { padding: 10px 16px; background: #4a2530; color: #ffc3c4; overflow-wrap: anywhere }
+main { flex: 1; overflow: auto; scrollbar-color: #39495b transparent; scrollbar-width: thin }
+article {
+  margin: auto;
+  max-width: 48em;
+  padding: 24px clamp(18px, 5vw, 48px) calc(100vh - 190px);
+  font-size: 17px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  --wails-draggable: no-drag;
+  user-select: text;
+}
+article > :first-child { margin-top: 0 }
+h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.4em 0 .6em; letter-spacing: -.02em }
+h1 { font-size: 1.92em; margin-bottom: .2em }
+h1 + p { margin-top: 0; color: var(--muted) }
+h2 { font-size: 1.32em; border-top: 1px solid var(--line); padding-top: .85em; color: var(--accent) }
+h3 { font-size: 1.12em }
+ul, ol { padding-left: 1.45em; margin: .8em 0 }
+li { margin: .43em 0 }
+li::marker, a[href] { color: var(--accent) }
+.task { list-style: none }
+input[type=checkbox] {
+  accent-color: var(--accent);
+  margin: 0 .19em 0 -1.45em;
+  font-size: inherit;
+  width: 1em;
+  height: 1em;
+  vertical-align: -.12em;
+  cursor: pointer;
+}
+.task:has(> input:checked) { color: var(--muted) }
+blockquote {
+  border-left: 3px solid #fcc47b;
+  background: #29251f;
+  color: #ffdbac;
+  border-radius: 0 6px 6px 0;
+  margin: 1em 0;
+  padding: .7em 1em;
+}
+blockquote p { margin: 0 }
+details { background: var(--panel); padding: .6em .85em; border-radius: 7px; margin: .8em 0 }
+summary { cursor: pointer; font-weight: bold }
+summary::marker { color: var(--accent) }
+summary :is(h1,h2,h3,h4,h5,h6) { display: inline; border: none; padding: 0 }
+code, kbd, pre { border-radius: 4px; background: #223041; padding: .15em .32em }
+pre { padding: .8em; overflow: auto }
+pre code { padding: 0 }
+table { display: block; overflow: auto; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th, td { border: 1px solid #354051; padding: .45em .85em; text-align: left }
+th { background: #202936 }
+img { max-width: 100% }
+hr { border: none; border-top: 1px solid var(--line) }
+footer { font-size: 13px; border-top: 1px solid var(--line); padding-block: 6px; min-height: 40px; color: var(--muted) }
+#filename { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#count { color: var(--accent); font-variant-numeric: tabular-nums }
+#reset { height: 26px }
+@media (max-width: 440px) {
+  header, nav, footer { gap: 2px; padding-inline: 8px }
+  header strong { font-size: 14px }
+  #open { padding-inline: 9px }
+  #open span { display: none }
+  #smaller { margin-left: 0 }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenSplit Route</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <header>
+    <svg class="brand" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M8 25h14a5 5 0 0 0 0-10H10a4 4 0 0 1 0-8h13m-4-4 4 4-4 4"/>
+      <circle cx="6" cy="25" r="3"/>
+    </svg>
+    <strong>OpenSplit <span>Route</span></strong>
+    <button id="open" title="Open route (Ctrl+O)">
+      <svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 2h8v4M3 19l3-8h16l-3 8Z"/></svg>
+      Open<span> route</span>
+    </button>
+    <button id="reload" title="Reload route (Ctrl+R)" aria-label="Reload route">
+      <svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
+    </button>
+    <button id="pin" title="Always on top" aria-label="Always on top" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="m14 3 7 7m-8-6-4 6-5 1 9 9 1-5 6-4M3 21l6-6"/></svg>
+    </button>
+  </header>
+  <nav aria-label="Route headings">
+    <button id="prev" title="Previous heading (Left)" aria-label="Previous heading">‹</button>
+    <select id="section" aria-label="Jump to heading"></select>
+    <button id="next" title="Next heading (Right)" aria-label="Next heading">›</button>
+    <button id="smaller" title="Decrease text size" aria-label="Decrease text size">A−</button>
+    <button id="larger" title="Increase text size" aria-label="Increase text size">A+</button>
+  </nav>
+  <div id="error" role="alert" hidden></div>
+  <main tabindex="0"><article></article></main>
+  <footer>
+    <span id="filename"></span>
+    <span id="count" aria-live="polite"></span>
+    <button id="reset" title="Restore the checklist to its original state">Reset</button>
+  </footer>
+</body>
+</html>

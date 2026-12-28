@@ -4,6 +4,7 @@ import (
 	"embed"
 	"log"
 	"os"
+	"path/filepath"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -48,10 +49,16 @@ func main() {
 }
 
 func (a *App) Open() (*Document, error) {
-	path, err := application.Get().Dialog.OpenFile().
+	dialog := application.Get().Dialog.OpenFile().
 		SetTitle("Open route").
-		AddFilter("Markdown", "*.md;*.markdown;*.mdown").
-		PromptForSingleSelection()
+		AddFilter("Markdown", "*.md;*.markdown;*.mdown")
+	if base, err := os.UserConfigDir(); err == nil {
+		dir := filepath.Join(base, "OpenSplit", "Routes")
+		if err := os.MkdirAll(dir, 0755); err == nil {
+			dialog.SetDirectory(dir)
+		}
+	}
+	path, err := dialog.PromptForSingleSelection()
 	if err != nil || path == "" {
 		return nil, err
 	}

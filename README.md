@@ -4,7 +4,7 @@ A read-only Markdown viewer for speedrun routes. Run it alongside OpenSplit or o
 
 ## Use
 
-Launch OpenSplit Route to explore the [example route](example.md). Choose **Open route** to load a UTF-8 `.md`, `.markdown`, or `.mdown` file. You can also pass the file path at launch.
+Launch OpenSplit Route to explore the [example route](example.md). Choose **Open route** to load a UTF-8 `.md`, `.markdown`, or `.mdown` file. The file picker starts in `OpenSplit/Routes` under your user configuration directory (typically `~/.config/OpenSplit/Routes` on Linux) and creates the folder if needed. You can also pass the file path at launch.
 
 ```sh
 ./build/bin/OpenSplit-Route "/path/to/my route.md"

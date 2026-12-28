@@ -47,3 +47,5 @@ wails3 build
 ```
 
 The executable is written to `build/bin/`. To build the Windows executable from Linux, run `wails3 build GOOS=windows`.
+
+With Go Task installed, use `task build` for a production build or `task dev` to run the viewer in development mode. Use `task --watch dev` to restart on Go, frontend, or example route changes. To open a specific route, run `task dev -- "my route.md"`.

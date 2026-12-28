@@ -1,7 +1,23 @@
 version: '3'
 
 tasks:
+  dev:
+    desc: Run OpenSplit Route in development mode
+    method: none
+    sources:
+      - '*.go'
+      - go.mod
+      - go.sum
+      - example.md
+      - frontend/*.html
+      - frontend/*.css
+      - frontend/*.js
+    cmds:
+      - go build -o build/bin/OpenSplit-Route-dev{{exeExt}} .
+      - ./build/bin/OpenSplit-Route-dev{{exeExt}} {{.CLI_ARGS}}
+
   build:
+    desc: Build the production executable in build/bin
     vars:
       GOOS: '{{.GOOS | default OS}}'
     env:

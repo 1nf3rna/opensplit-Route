@@ -1,12 +1,12 @@
 module github.com/1nf3rna/opensplit-Route
 
-go 1.25.7
+go 1.26.8
 
 require (
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/wailsapp/wails/v2 v2.17.0
-	github.com/yuin/goldmark v1.7.4
-	golang.org/x/net v0.56.0
+	github.com/yuin/goldmark v1.7.17
+	golang.org/x/net v0.64.0
 )
 
 require (
@@ -36,7 +36,7 @@ require (
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
 	github.com/wailsapp/go-webview2 v1.0.22 // indirect
-	golang.org/x/crypto v0.53.0 // indirect
-	golang.org/x/sys v0.46.0 // indirect
-	golang.org/x/text v0.39.0 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 )

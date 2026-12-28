@@ -1,0 +1,13 @@
+version: '3'
+
+tasks:
+  build:
+    vars:
+      GOOS: '{{.GOOS | default OS}}'
+    env:
+      GOOS: '{{.GOOS}}'
+    cmds:
+      - >-
+        go build -tags "production{{if .EXTRA_TAGS}},{{.EXTRA_TAGS}}{{end}}"
+        {{if eq .GOOS "windows"}}-ldflags="-H windowsgui"{{end}}
+        -o build/bin/OpenSplit-Route{{if eq .GOOS "windows"}}.exe{{end}} .

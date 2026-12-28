@@ -1,3 +1,5 @@
+import { Call, Window } from '/wails/runtime.js'
+
 const $ = selector => document.querySelector(selector)
 const article = $('article')
 const pane = $('main')
@@ -11,8 +13,7 @@ async function read(open) {
   busy = true
   $('#error').hidden = true
   try {
-    const app = window.go.main.App
-    const doc = await (open ? app.Open() : app.Reload())
+    const doc = await Call.ByName(open ? 'main.App.Open' : 'main.App.Reload')
     if (!doc) return // Cancelled file picker
     const scroll = open ? 0 : pane.scrollTop
     $('#filename').textContent = doc.name
@@ -106,11 +107,19 @@ $('#reset').onclick = () => {
   tasks.forEach(box => { box.checked = box.defaultChecked })
   updateProgress()
 }
-$('#pin').onclick = event => {
+$('#pin').onclick = async event => {
   const button = event.currentTarget
   const pinned = button.getAttribute('aria-pressed') !== 'true'
-  window.runtime.WindowSetAlwaysOnTop(pinned)
-  button.setAttribute('aria-pressed', pinned)
+  button.disabled = true
+  try {
+    await Window.SetAlwaysOnTop(pinned)
+    button.setAttribute('aria-pressed', pinned)
+  } catch (err) {
+    $('#error').textContent = 'Could not change window pinning. ' + String(err)
+    $('#error').hidden = false
+  } finally {
+    button.disabled = false
+  }
 }
 
 let size = 17

@@ -1,16 +1,12 @@
 package main
 
 import (
-	"context"
 	"embed"
 	"log"
 	"os"
 	"sync"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 //go:embed frontend/index.html frontend/style.css frontend/viewer.js
@@ -20,34 +16,42 @@ var assets embed.FS
 var example []byte
 
 type App struct {
-	ctx  context.Context
 	mu   sync.Mutex
 	path string
 }
 
 func main() {
-	app := &App{}
+	viewer := &App{}
 	if len(os.Args) == 2 && isMarkdown(os.Args[1]) {
-		app.path = os.Args[1]
+		viewer.path = os.Args[1]
 	}
-	err := wails.Run(&options.App{
-		Title: "OpenSplit Route", Width: 640, Height: 800,
-		MinWidth: 340, MinHeight: 320,
-		BackgroundColour: options.NewRGB(16, 21, 29),
-		AssetServer:      &assetserver.Options{Assets: assets},
-		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
-		Bind:             []interface{}{app},
+	app := application.New(application.Options{
+		Name:     "OpenSplit Route",
+		Services: []application.Service{application.NewService(viewer)},
+		Assets: application.AssetOptions{
+			Handler: application.BundledAssetFileServer(assets),
+		},
+		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
-	if err != nil {
+	app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:            "OpenSplit Route",
+		URL:              "/",
+		Width:            640,
+		Height:           800,
+		MinWidth:         340,
+		MinHeight:        320,
+		BackgroundColour: application.NewRGB(16, 21, 29),
+	})
+	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}
 }
 
 func (a *App) Open() (*Document, error) {
-	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
-		Title:   "Open route",
-		Filters: []runtime.FileFilter{{DisplayName: "Markdown", Pattern: "*.md;*.markdown;*.mdown"}},
-	})
+	path, err := application.Get().Dialog.OpenFile().
+		SetTitle("Open route").
+		AddFilter("Markdown", "*.md;*.markdown;*.mdown").
+		PromptForSingleSelection()
 	if err != nil || path == "" {
 		return nil, err
 	}

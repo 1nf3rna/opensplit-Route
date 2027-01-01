@@ -22,9 +22,12 @@ import (
 	"golang.org/x/net/html"
 )
 
+const maxRouteSize = 4 << 20
+
 type Document struct {
-	Name string `json:"name"`
-	HTML string `json:"html"`
+	Source string `json:"source"`
+	Name   string `json:"name"`
+	HTML   string `json:"html"`
 }
 
 func isMarkdown(path string) bool {
@@ -51,7 +54,7 @@ func readLimited(f *os.File, limit int64) ([]byte, error) {
 	return data, err
 }
 
-func load(path string) (*Document, error) {
+func readRoute(path string) ([]byte, error) {
 	if !isMarkdown(path) {
 		return nil, errors.New("choose a Markdown file")
 	}
@@ -59,9 +62,24 @@ func load(path string) (*Document, error) {
 	if err != nil {
 		return nil, err
 	}
-	src, err := readLimited(f, 4<<20)
+	src, err := readLimited(f, maxRouteSize)
 	if err != nil {
 		return nil, fmt.Errorf("reading route (4 MiB maximum): %w", err)
+	}
+	return src, nil
+}
+
+func load(path string) (*Document, error) {
+	src, err := readRoute(path)
+	if err != nil {
+		return nil, err
+	}
+	return renderFile(path, src)
+}
+
+func renderFile(path string, src []byte) (*Document, error) {
+	if path == "" {
+		return render("Example route", src, nil)
 	}
 	root, _ := os.OpenRoot(filepath.Dir(path))
 	if root != nil {
@@ -75,10 +93,14 @@ func load(path string) (*Document, error) {
 func routePolicy() *bluemonday.Policy {
 	p := bluemonday.NewPolicy()
 	p.AllowElements("h1", "h2", "h3", "h4", "h5", "h6", "p", "br", "hr", "ul", "ol", "li",
+		"dl", "dt", "dd", "u", "ins", "small", "abbr",
 		"strong", "em", "b", "i", "del", "s", "mark", "sub", "sup", "kbd", "pre", "code", "blockquote",
 		"table", "thead", "tbody", "tfoot", "tr", "th", "td", "details", "summary", "a", "img", "input")
 	p.AllowAttrs("id").Matching(regexp.MustCompile("^[a-zA-Z0-9_-]+$")).OnElements("h1", "h2", "h3", "h4", "h5", "h6")
-	p.AllowAttrs("href").Matching(regexp.MustCompile("^#[a-zA-Z0-9_-]+$")).OnElements("a")
+	p.AllowAttrs("id").Matching(regexp.MustCompile("^fn(ref[0-9]*)?:[0-9]+$")).OnElements("li", "sup")
+	p.AllowAttrs("align").Matching(regexp.MustCompile("^(left|center|right)$")).OnElements("th", "td")
+	p.AllowAttrs("title").OnElements("abbr")
+	p.AllowAttrs("href").Matching(regexp.MustCompile("^#[a-zA-Z0-9_:-]+$")).OnElements("a")
 	p.AllowAttrs("start").Matching(bluemonday.Integer).OnElements("ol")
 	p.AllowAttrs("open").OnElements("details")
 	p.AllowAttrs("type").Matching(regexp.MustCompile("^checkbox$")).OnElements("input")
@@ -89,13 +111,19 @@ func routePolicy() *bluemonday.Policy {
 
 var policy = routePolicy()
 var markdown = goldmark.New(
-	goldmark.WithExtensions(extension.GFM),
-	goldmark.WithParserOptions(parser.WithAutoHeadingID()),
+	goldmark.WithExtensions(extension.TaskList, extension.Strikethrough, extension.Linkify,
+		extension.NewTable(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)),
+		extension.Footnote, extension.DefinitionList),
+	goldmark.WithParserOptions(parser.WithAutoHeadingID(), parser.WithAttribute()),
 	// Raw HTML is sanitized immediately after conversion.
 	goldmark.WithRendererOptions(renderer.WithUnsafe()),
 )
 
 func render(name string, src []byte, root *os.Root) (*Document, error) {
+	if len(src) > maxRouteSize {
+		return nil, errors.New("route exceeds 4 MiB maximum")
+	}
+	original := string(src)
 	src = bytes.TrimPrefix(src, []byte{0xef, 0xbb, 0xbf})
 	if !utf8.Valid(src) || bytes.IndexByte(src, 0) >= 0 {
 		return nil, errors.New("expected UTF-8 Markdown")
@@ -105,7 +133,7 @@ func render(name string, src []byte, root *os.Root) (*Document, error) {
 		return nil, err
 	}
 	safe := policy.SanitizeBytes(buf.Bytes())
-	return &Document{Name: name, HTML: inlineImages(safe, root)}, nil
+	return &Document{Name: name, Source: original, HTML: inlineImages(safe, root)}, nil
 }
 
 // Keep the route directory off the asset server. Only embed local raster

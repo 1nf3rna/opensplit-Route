@@ -6,8 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 //go:embed frontend/index.html frontend/style.css frontend/viewer.js
@@ -17,8 +19,10 @@ var assets embed.FS
 var example []byte
 
 type App struct {
-	mu   sync.Mutex
-	path string
+	mu      sync.Mutex
+	path    string
+	source  string
+	editing atomic.Bool
 }
 
 func main() {
@@ -34,7 +38,7 @@ func main() {
 		},
 		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "OpenSplit Route",
 		URL:              "/",
 		Width:            640,
@@ -43,20 +47,33 @@ func main() {
 		MinHeight:        320,
 		BackgroundColour: application.NewRGB(16, 21, 29),
 	})
+	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if viewer.editing.Load() {
+			e.Cancel()
+			window.EmitEvent("close-editor")
+		}
+	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func routesDirectory() string {
+	if base, err := os.UserConfigDir(); err == nil {
+		dir := filepath.Join(base, "OpenSplit", "Routes")
+		if err := os.MkdirAll(dir, 0755); err == nil {
+			return dir
+		}
+	}
+	return ""
 }
 
 func (a *App) Open() (*Document, error) {
 	dialog := application.Get().Dialog.OpenFile().
 		SetTitle("Open route").
 		AddFilter("Markdown", "*.md;*.markdown;*.mdown")
-	if base, err := os.UserConfigDir(); err == nil {
-		dir := filepath.Join(base, "OpenSplit", "Routes")
-		if err := os.MkdirAll(dir, 0755); err == nil {
-			dialog.SetDirectory(dir)
-		}
+	if dir := routesDirectory(); dir != "" {
+		dialog.SetDirectory(dir)
 	}
 	path, err := dialog.PromptForSingleSelection()
 	if err != nil || path == "" {
@@ -67,6 +84,7 @@ func (a *App) Open() (*Document, error) {
 	doc, err := load(path)
 	if err == nil {
 		a.path = path
+		a.source = doc.Source
 	}
 	return doc, err
 }
@@ -75,7 +93,12 @@ func (a *App) Reload() (*Document, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.path == "" {
-		return render("Example route", example, nil)
+		a.source = string(example)
+		return renderFile("", example)
 	}
-	return load(a.path)
+	doc, err := load(a.path)
+	if err == nil {
+		a.source = doc.Source
+	}
+	return doc, err
 }

@@ -18,6 +18,12 @@
       <svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 2h8v4M3 19l3-8h16l-3 8Z"/></svg>
       Open<span> route</span>
     </button>
+    <button id="edit" title="Edit route" disabled>
+      <svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1Z M14 6l4 4"/></svg>Edit
+    </button>
+    <button id="cancel" hidden>Cancel</button>
+    <button id="save-as" hidden>Save as…</button>
+    <button id="save" title="Save route (Ctrl+S)" hidden>Save</button>
     <button id="reload" title="Reload route (Ctrl+R)" aria-label="Reload route">
       <svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
     </button>
@@ -25,17 +31,43 @@
       <svg viewBox="0 0 24 24"><path d="m14 3 7 7m-8-6-4 6-5 1 9 9 1-5 6-4M3 21l6-6"/></svg>
     </button>
   </header>
-  <nav aria-label="Route headings">
+  <nav id="navigation" aria-label="Route headings">
     <button id="prev" title="Previous heading (Left)" aria-label="Previous heading">‹</button>
     <select id="section" aria-label="Jump to heading"></select>
     <button id="next" title="Next heading (Right)" aria-label="Next heading">›</button>
     <button id="smaller" title="Decrease text size" aria-label="Decrease text size">A−</button>
     <button id="larger" title="Increase text size" aria-label="Increase text size">A+</button>
   </nav>
+  <nav id="tools" aria-label="Route editor" hidden>
+    <button id="write" aria-pressed="true">Write</button>
+    <button id="preview" aria-pressed="false">Preview</button>
+    <button id="guide" aria-controls="reference" aria-pressed="true">Syntax guide</button>
+  </nav>
   <div id="error" role="alert" hidden></div>
   <main tabindex="0"><article></article></main>
+  <section id="editor" aria-label="Route editor" hidden>
+    <textarea id="source" aria-label="Markdown source" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+    <div id="output" tabindex="0" hidden><article></article></div>
+    <aside id="reference" aria-label="Syntax guide">
+      <label>Syntax guide
+        <select id="category" aria-label="Syntax category">
+          <option>Basic</option>
+          <option>Extended</option>
+          <option>HTML</option>
+        </select>
+      </label>
+      <div id="examples"></div>
+    </aside>
+  </section>
+  <dialog id="discard" aria-labelledby="discard-title">
+    <form method="dialog">
+      <strong id="discard-title">Discard unsaved changes?</strong>
+      <div><button value="keep" autofocus>Keep editing</button><button value="discard">Discard</button></div>
+    </form>
+  </dialog>
   <footer>
     <span id="filename"></span>
+    <span id="status" role="status" hidden></span>
     <span id="count" aria-live="polite"></span>
     <button id="reset" title="Restore the checklist to its original state">Reset</button>
   </footer>

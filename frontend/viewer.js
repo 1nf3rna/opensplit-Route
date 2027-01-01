@@ -1,12 +1,23 @@
-import { Call, Window } from '/wails/runtime.js'
+import { Call, Events, Window } from '/wails/runtime.js'
 
 const $ = selector => document.querySelector(selector)
-const article = $('article')
+const article = $('main article')
 const pane = $('main')
+const navigation = $('#navigation')
 const menu = $('#section')
 let headings = []
 let tasks = []
 let busy = false
+let original = null
+const editor = $('#editor')
+const source = $('#source')
+const output = $('#output')
+const reference = $('#reference')
+
+function showError(message) {
+  $('#error').textContent = message
+  $('#error').hidden = false
+}
 
 async function read(open) {
   if (busy) return
@@ -15,39 +26,52 @@ async function read(open) {
   try {
     const doc = await Call.ByName(open ? 'main.App.Open' : 'main.App.Reload')
     if (!doc) return // Cancelled file picker
-    const scroll = open ? 0 : pane.scrollTop
-    $('#filename').textContent = doc.name
-    article.innerHTML = doc.html
-    if (!article.textContent.trim() && !article.querySelector('img')) {
-      article.textContent = 'This route is empty.'
-    }
-    // Some notes wrap the entire route in a single disclosure.
-    const wrapper = article.querySelector(':scope > details:only-child')
-    if (wrapper) wrapper.open = true
-    headings = [...article.querySelectorAll('h1,h2,h3,h4,h5,h6')]
-    menu.replaceChildren(new Option('Top of route', '0'))
-    headings.forEach((h, i) => {
-      // Keep Markdown IDs such as "reset" separate from toolbar controls.
-      if (h.id) h.id = 'route-' + h.id
-      menu.add(new Option(h.textContent.trim() || 'Untitled heading', i + 1))
-    })
-    menu.disabled = !headings.length
-    tasks = [...article.querySelectorAll('input[type=checkbox]')]
-    article.querySelectorAll('input:not([type=checkbox])').forEach(el => el.remove())
-    tasks.forEach(box => {
-      box.disabled = false
-      box.setAttribute('aria-label', box.parentElement.textContent.trim() || 'Route task')
-      box.closest('li')?.classList.add('task')
-    })
-    updateProgress()
-    pane.scrollTop = scroll
-    trackHeading()
+    display(doc, open ? 0 : pane.scrollTop)
   } catch (err) {
-    $('#error').textContent = 'Could not load route. ' + String(err)
-    $('#error').hidden = false
+    showError('Could not load route. ' + err)
   } finally {
     busy = false
   }
+}
+
+function populate(container, html, prefix) {
+  container.innerHTML = html
+  // Isolate route anchors from controls and from other copies of the route.
+  container.querySelectorAll('[id]').forEach(el => { el.id = prefix + el.id })
+  container.querySelectorAll('input:not([type=checkbox])').forEach(el => el.remove())
+  container.querySelectorAll('input').forEach(box => {
+    box.disabled = true
+    box.closest('li')?.classList.add('task')
+  })
+  // Some notes wrap the entire route in a single disclosure.
+  if (container.matches('article')) {
+    const wrapper = container.querySelector(':scope > details:only-child')
+    if (wrapper) wrapper.open = true
+  }
+  if (!container.textContent.trim() && !container.querySelector('img,hr,input')) {
+    container.textContent = 'This route is empty.'
+  }
+}
+
+function display(doc, scroll) {
+  original = doc.source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+  $('#edit').disabled = false
+  $('#filename').textContent = doc.name
+  populate(article, doc.html, 'route-')
+  headings = [...article.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+  menu.replaceChildren(new Option('Top of route', '0'))
+  headings.forEach((h, i) => {
+    menu.add(new Option(h.textContent.trim() || 'Untitled heading', i + 1))
+  })
+  menu.disabled = !headings.length
+  tasks = [...article.querySelectorAll('input[type=checkbox]')]
+  tasks.forEach(box => {
+    box.disabled = false
+    box.setAttribute('aria-label', box.parentElement.textContent.trim() || 'Route task')
+  })
+  updateProgress()
+  pane.scrollTop = scroll
+  trackHeading()
 }
 
 function updateProgress() {
@@ -74,23 +98,27 @@ function trackHeading() {
 function jump(index) {
   if (index < 0 || index > headings.length) return
   if (!index) pane.scrollTop = 0
-  else {
-    const heading = headings[index - 1]
-    for (let el = heading.parentElement; el !== article; el = el.parentElement) {
-      if (el.tagName === 'DETAILS') el.open = true
-    }
-    pane.scrollTop += heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - 24
-  }
+  else reveal(pane, headings[index - 1])
   trackHeading()
 }
 
-article.onclick = event => {
+function reveal(scroller, target) {
+  for (let el = target.parentElement; el !== scroller; el = el.parentElement) {
+    if (el.tagName === 'DETAILS') el.open = true
+  }
+  scroller.scrollTop += target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 24
+}
+
+function followLink(event, scroller, prefix) {
   const link = event.target.closest('a')
   if (!link) return
   event.preventDefault()
-  const index = headings.findIndex(h => h.id && h.id === 'route-' + link.getAttribute('href')?.slice(1))
-  if (index !== -1) jump(index + 1)
+  if (!link.hash) return
+  const target = document.getElementById(prefix + link.hash.slice(1))
+  if (target && scroller.contains(target)) reveal(scroller, target)
 }
+article.onclick = event => followLink(event, pane, 'route-')
+output.onclick = event => followLink(event, output, 'preview-')
 article.onchange = updateProgress
 article.addEventListener('toggle', trackHeading, true)
 pane.onscroll = trackHeading
@@ -115,8 +143,7 @@ $('#pin').onclick = async event => {
     await Window.SetAlwaysOnTop(pinned)
     button.setAttribute('aria-pressed', pinned)
   } catch (err) {
-    $('#error').textContent = 'Could not change window pinning. ' + String(err)
-    $('#error').hidden = false
+    showError('Could not change window pinning. ' + err)
   } finally {
     button.disabled = false
   }
@@ -128,6 +155,7 @@ function resize(delta) {
   const before = current?.getBoundingClientRect().top
   size = Math.min(31, Math.max(13, size + delta))
   article.style.fontSize = size + 'px'
+  $('#output article').style.fontSize = size + 'px'
   if (current && pane.scrollTop > 0) {
     pane.scrollTop += current.getBoundingClientRect().top - before
   }
@@ -139,6 +167,14 @@ $('#smaller').onclick = () => resize(-2)
 $('#larger').onclick = () => resize(2)
 
 document.onkeydown = event => {
+  if (!editor.hidden) {
+    if (event.ctrlKey || event.metaKey) {
+      const key = event.key.toLowerCase()
+      if (['o', 'r', 's'].includes(key)) event.preventDefault()
+      if (key === 's' && !$('#discard').open) save(event.shiftKey)
+    }
+    return
+  }
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase()
     if (key !== 'o' && key !== 'r') return
@@ -149,4 +185,153 @@ document.onkeydown = event => {
     if (event.key === 'ArrowRight') jump(menu.selectedIndex + 1)
   }
 }
+
+function setMode(editing) {
+  for (const el of [pane, navigation, $('#open'), $('#reload'), $('#edit'), $('#count')]) {
+    el.hidden = editing
+  }
+  for (const el of [editor, $('#tools'), $('#cancel'), $('#save'), $('#save-as'), $('#status')]) {
+    el.hidden = !editing
+  }
+  $('#error').hidden = true
+  if (editing) {
+    $('#reset').hidden = true
+    source.value = original
+    source.setSelectionRange(0, 0)
+    source.scrollTop = 0
+    source.oninput()
+    showPreview(false)
+  } else {
+    source.value = ''
+    $('#output article').replaceChildren()
+    updateProgress()
+    trackHeading()
+    pane.focus()
+  }
+}
+
+source.oninput = () => {
+  $('#status').textContent = source.value === original ? 'Editing' : 'Unsaved changes'
+}
+
+function showPreview(preview) {
+  source.hidden = preview
+  output.hidden = !preview
+  $('#write').setAttribute('aria-pressed', !preview)
+  $('#preview').setAttribute('aria-pressed', preview)
+  if (preview) output.focus()
+  else source.focus()
+}
+
+function setBusy(value) {
+  busy = value
+  source.readOnly = value
+  for (const id of ['#write', '#preview', '#save', '#save-as', '#cancel']) {
+    $(id).disabled = value
+  }
+}
+
+$('#edit').onclick = async () => {
+  if (busy) return
+  setBusy(true)
+  try {
+    await Call.ByName('main.App.SetEditing', true)
+    setMode(true)
+    if (!$('#examples').childElementCount) {
+      const examples = await Call.ByName('main.App.Reference')
+      $('#category').onchange = () => renderExamples(examples)
+      renderExamples(examples)
+    }
+  } catch (err) {
+    showError('Could not initialise editor. ' + err)
+  } finally {
+    setBusy(false)
+  }
+}
+
+$('#write').onclick = () => showPreview(false)
+$('#preview').onclick = async () => {
+  if (busy || !output.hidden) return
+  setBusy(true)
+  $('#error').hidden = true
+  try {
+    const html = await Call.ByName('main.App.Preview', source.value)
+    populate($('#output article'), html, 'preview-')
+    showPreview(true)
+    output.scrollTop = 0
+  } catch (err) {
+    showError('Could not preview route. ' + err)
+  } finally {
+    setBusy(false)
+  }
+}
+
+async function save(saveAs) {
+  if (busy) return
+  setBusy(true)
+  $('#error').hidden = true
+  try {
+    const doc = await Call.ByName('main.App.Save', source.value, saveAs)
+    if (!doc) return
+    setMode(false)
+    display(doc, pane.scrollTop)
+  } catch (err) {
+    showError('Could not save route. ' + err)
+  } finally {
+    setBusy(false)
+  }
+}
+$('#save').onclick = () => save(false)
+$('#save-as').onclick = () => save(true)
+
+async function cancel(closeWindow) {
+  const dialog = $('#discard')
+  if (busy || dialog.open) return
+  if (source.value !== original) {
+    dialog.returnValue = 'keep'
+    dialog.showModal()
+    await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }))
+    if (dialog.returnValue !== 'discard') return
+  }
+  setBusy(true)
+  try {
+    await Call.ByName('main.App.SetEditing', false)
+    setMode(false)
+    if (closeWindow) await Window.Close()
+  } catch (err) {
+    showError('Could not close editor. ' + err)
+  } finally {
+    setBusy(false)
+  }
+}
+$('#cancel').onclick = () => cancel(false)
+Events.On('close-editor', () => cancel(true))
+
+$('#guide').onclick = () => {
+  reference.hidden = !reference.hidden
+  $('#guide').setAttribute('aria-pressed', !reference.hidden)
+}
+reference.onclick = event => {
+  if (event.target.closest('a')) event.preventDefault()
+}
+
+function renderExamples(examples) {
+  const list = $('#examples')
+  list.replaceChildren()
+  for (const example of examples) {
+    if (example.group !== $('#category').value) continue
+    const item = document.createElement('section')
+    const name = document.createElement('strong')
+    name.textContent = example.name
+    const syntax = document.createElement('pre')
+    syntax.textContent = example.syntax
+    const result = document.createElement('div')
+    result.className = 'sample'
+    populate(result, example.html, 'sample-')
+    item.append(name, syntax, result)
+    list.append(item)
+  }
+  list.scrollTop = 0
+}
+
 read(false)
